@@ -1,6 +1,6 @@
 // wodzone-tarjeta: guarda la tarjeta para que abra sin internet y muestra los avisos.
-const CAJA = 'wodzone-1'
-const COSAS = ['./', 'toro.png', 'icono-192.png', 'icono-180.png', 'insignia.png', 'anton.woff2', 'bc500.woff2', 'bc700.woff2']
+const CAJA = 'wodzone-2'
+const COSAS = ['./', 'toro.png', 't-cuerpo.webp', 't-aro.webp', 't-arriba.webp', 't-abajo.webp', 't-ojos.webp', 'icono-192.png', 'icono-180.png', 'insignia.png', 'anton.woff2', 'bc500.woff2', 'bc700.woff2']
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CAJA).then((c) => c.addAll(COSAS)).then(() => self.skipWaiting())))
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((l) => Promise.all(l.filter((k) => k.startsWith('wodzone-') && k !== CAJA && k !== 'wodzone-datos').map((k) => caches.delete(k))))
