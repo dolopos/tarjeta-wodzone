@@ -134,7 +134,7 @@ const APP = navigator.standalone === true || matchMedia('(display-mode: standalo
 const guarda = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} }
 const lee = (k) => { try { return localStorage.getItem(k) || '' } catch { return '' } }
 const bytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
-let error = '', volteada = false, guia = IPHONE && !APP
+let error = '', volteada = false, guia = IPHONE && !APP && location.hash.length > 1 && !lee('vista')
 // El vapor que saca al bufar
 const VAPOR = '<i class="vapor" style="left:45.4%;--t:0s;--x:-24em;--y:9em;--s:1.7"></i><i class="vapor" style="left:45.4%;--t:0.07s;--x:-19em;--y:15em;--s:2.1"></i><i class="vapor" style="left:45.4%;--t:0.15s;--x:-27em;--y:14em;--s:2.3"></i><i class="vapor" style="left:45.4%;--t:0.24s;--x:-15em;--y:18em;--s:2"></i><i class="vapor" style="left:45.4%;--t:0.33s;--x:-22em;--y:21em;--s:2.5"></i><i class="vapor" style="left:45.4%;--t:0.42s;--x:-28em;--y:19em;--s:2"></i><i class="vapor" style="left:54.6%;--t:0s;--x:24em;--y:9em;--s:1.7"></i><i class="vapor" style="left:54.6%;--t:0.07s;--x:19em;--y:15em;--s:2.1"></i><i class="vapor" style="left:54.6%;--t:0.15s;--x:27em;--y:14em;--s:2.3"></i><i class="vapor" style="left:54.6%;--t:0.24s;--x:15em;--y:18em;--s:2"></i><i class="vapor" style="left:54.6%;--t:0.33s;--x:22em;--y:21em;--s:2.5"></i><i class="vapor" style="left:54.6%;--t:0.42s;--x:28em;--y:19em;--s:2"></i>'
 // El zarpazo rojo de la marca
@@ -167,7 +167,7 @@ const dato = (t) => btoa(JSON.stringify(t)).replace(/\+/g, '-').replace(/\//g, '
 const suscrito = async () => { const r = await navigator.serviceWorker?.getRegistration(); return r?.pushManager ? r.pushManager.getSubscription() : null }
 
 async function avisos(t) {
-  if (IPHONE && !APP) return `<section class="caja"><h2>Que te avise al llegar</h2><p>Guárdala en tu inicio una sola vez.</p><button data-h="guiar">Activar mi aviso</button></section>`
+  if (IPHONE && !APP) return `<section class="caja"><h2>Ábrela con un toque</h2><p>Guárdala en tu inicio y te avisa cuando llegues.</p><button data-h="guiar">Guardar en mi inicio</button></section>`
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return `<section class="caja"><h2>Este celular no recibe avisos</h2><p>${IPHONE ? 'Necesita iOS 16.4 o más nuevo.' : 'Abre la liga en Chrome.'} Tu tarjeta funciona igual.</p></section>`
   if (Notification.permission === 'denied') return `<section class="caja"><h2>Los avisos están apagados</h2><p>${IPHONE ? 'Préndelos en Configuración > Notificaciones > WodZone.' : 'Préndelos en los ajustes de este sitio, en tu navegador.'} Tu tarjeta funciona igual.</p></section>`
   const s = await suscrito()
@@ -194,19 +194,21 @@ function pasos(t) {
 async function pinta() {
   const t = await buscar()
   if (!t) {
-    $('todo').innerHTML = `<section class="caja"><h2>Pega tu clave</h2><p>Abre la liga que te dio el box, toca <b>Copiar mi clave</b> y pégala aquí.</p><input id="clave" aria-label="Tu clave" autocomplete="off"><button data-h="pegar">Abrir mi tarjeta</button>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}</section>`
+    $('todo').innerHTML = `<section class="caja"><h2>Aquí va tu tarjeta</h2><p>Escanea primero el código de tu ticket. Si no lo tienes, pídelo en el box. Si copiaste tu clave, pégala aquí.</p><input id="clave" aria-label="Tu clave" autocomplete="off"><button data-h="pegar">Abrir mi tarjeta</button>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}</section>`
     return
   }
   if (guia) { $('todo').innerHTML = pasos(t); return }
   const pie = await avisos(t), lista = !pie
-  $('todo').innerHTML = `${pie}<section class="tarjeta ${volteada ? 'volteada' : ''}"><div class="plastico">
+  // En Safari la tarjeta va primero: quien la abre con el poster ya la quiere usar
+  const abajo = IPHONE && !APP
+  $('todo').innerHTML = `${abajo ? '' : pie}<section class="tarjeta ${volteada ? 'volteada' : ''}"><div class="plastico">
 <div class="cara frente">${GARRAS}<div class="toro" role="img" aria-label="WodZone CrossFit"><img class="aro" src="t-aro.webp" alt=""><img class="arriba" src="t-arriba.webp" alt=""><img class="abajo" src="t-abajo.webp" alt=""><div class="cuerpo"><img src="t-cuerpo.webp" alt=""><img class="ojos" src="t-ojos.webp" alt=""><i class="brasa" style="left:39.6%"></i><i class="brasa" style="left:60.4%"></i></div>${VAPOR}</div><div class="brillo"></div><div class="brillo pasa"></div><div class="ranura"></div>
 <h1 class="nombre ${t.nombre.length > 18 ? 'muylargo' : t.nombre.length > 11 ? 'largo' : ''}">${x(t.nombre)}</h1>${t.dia ? `<p class="pago"><span>Pago</span><b>Día ${x(t.dia)}</b></p>` : ''}
 <div class="blanco"><div class="qr">${dibujaQr(t.puntos)}</div><p class="codigo">${x(t.codigo)}</p></div></div>
 <div class="cara reverso"><img class="sello" src="toro.png" alt=""><div class="brillo"></div><div class="ranura"></div><div class="datos"><h2>${x(t.nombre)}</h2>
 ${t.dia ? `<div><p>Tu pago</p><b>Día ${x(t.dia)} de cada mes</b></div>` : ''}
 <div class="${lista ? 'lista' : ''}"><p>Tu aviso al llegar</p><b>${lista ? 'Activado' : 'Sin activar'}</b></div></div></div>
-</div></section>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}<nav><button class="chico" data-h="voltear"></button>${lista ? '<button class="chico" data-h="unir">Volver a unir con el box</button>' : ''}</nav>`
+</div></section>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}<nav><button class="chico" data-h="voltear"></button>${lista ? '<button class="chico" data-h="unir">Volver a unir con el box</button>' : ''}</nav>${abajo ? pie : ''}`
   cara()
 }
 /** Solo se puede leer y tocar el lado que esta a la vista. */
@@ -233,7 +235,7 @@ const ACCION = {
     pinta()
   },
   guiar() { guia = true; pinta(); scrollTo(0, 0) },
-  tarjeta() { guia = false; pinta(); scrollTo(0, 0) },
+  tarjeta() { guia = false; guarda('vista', '1'); pinta(); scrollTo(0, 0) },
   async unir() {
     const t = await buscar(), s = await suscrito()
     if (!s) return pinta()
@@ -250,6 +252,10 @@ document.addEventListener('click', async (ev) => {
 })
 navigator.serviceWorker?.register('sw.js').catch(() => {})
 navigator.serviceWorker?.addEventListener('message', pinta)
+/** Que la pantalla no se apague mientras la pasa por el lector. */
+const despierta = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}) }
+despierta()
+document.addEventListener('visibilitychange', despierta)
 document.addEventListener('visibilitychange', () => { if (document.hidden) volteada = false; else if (!$('clave')) pinta() })
 addEventListener('hashchange', () => location.reload())
 pinta()

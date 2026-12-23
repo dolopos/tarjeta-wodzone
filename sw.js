@@ -1,5 +1,5 @@
 // wodzone-tarjeta: guarda la tarjeta para que abra sin internet y muestra los avisos.
-const CAJA = 'wodzone-2'
+const CAJA = 'wodzone-3'
 const COSAS = ['./', 'toro.png', 't-cuerpo.webp', 't-aro.webp', 't-arriba.webp', 't-abajo.webp', 't-ojos.webp', 'icono-192.png', 'icono-180.png', 'insignia.png', 'anton.woff2', 'bc500.woff2', 'bc700.woff2']
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CAJA).then((c) => c.addAll(COSAS)).then(() => self.skipWaiting())))
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
@@ -8,12 +8,14 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url)
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return
-  // La pagina siempre intenta la version nueva; sin internet usa la guardada
+  // Abre al instante con lo guardado y por detras baja lo nuevo, que se ve la siguiente vez
   const llave = e.request.mode === 'navigate' ? './' : e.request
-  e.respondWith(fetch(e.request).then((r) => {
-    if (r.ok) { const copia = r.clone(); e.waitUntil(caches.open(CAJA).then((c) => c.put(llave, copia))) }
+  const nuevo = fetch(e.request).then(async (r) => {
+    if (r.ok) await (await caches.open(CAJA)).put(llave, r.clone())
     return r
-  }).catch(() => caches.match(llave, { ignoreSearch: true }).then((r) => r || Response.error())))
+  })
+  e.waitUntil(nuevo.catch(() => {}))
+  e.respondWith(caches.match(llave, { ignoreSearch: true }).then((r) => r || nuevo))
 })
 self.addEventListener('push', (e) => {
   let d = {}
