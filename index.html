@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0E10">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WodZone">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<title>WodZone</title>
+<script>
+// La tarjeta viaja despues del # y nunca llega al servidor de la pagina.
+// El icono de inicio debe abrir con esos mismos datos: por eso el manifiesto se arma aqui.
+{
+  let datos = location.hash.slice(1)
+  try { if (datos.split('~').length === 7) localStorage.setItem('tarjeta', datos); else datos = localStorage.getItem('tarjeta') || '' } catch {}
+  const base = location.href.split('#')[0].split('?')[0]
+  const m = document.createElement('link')
+  m.rel = 'manifest'
+  m.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({
+    name: 'WodZone CrossFit', short_name: 'WodZone', lang: 'es-MX', id: base, scope: base, start_url: base + (datos ? '#' + datos : ''),
+    display: 'standalone', background_color: '#0E0E10', theme_color: '#0E0E10',
+    icons: [192, 512].map((n) => ({ src: `${base.replace(/[^/]*$/, '')}icono-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any' })),
+  }))
+  document.head.append(m)
+}
+</script>
+<style>
+@font-face { font-family: Anton; src: url(anton.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 500; src: url(bc500.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 700; src: url(bc700.woff2) format('woff2'); font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: #0E0E10; color: #F4F1E4; font: 500 19px/1.35 Barlow, 'Arial Narrow', sans-serif; max-width: 460px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+h1, h2, .cab { font-family: Anton, Impact, sans-serif; font-weight: 400; line-height: 1.12; }
+.tarjeta { background: #E2231A; color: #fff; border-radius: 20px; overflow: hidden; }
+.cab { display: flex; justify-content: space-between; align-items: center; padding: 13px 18px; font-size: 24px; }
+.cab span { font: 700 17px Barlow, sans-serif; }
+.tira { position: relative; height: 170px; background: #17171B; overflow: hidden; }
+.tira img { position: absolute; right: -26px; top: 7px; height: 156px; }
+.tira h1 { position: absolute; left: 18px; bottom: 16px; width: 48%; font-size: 34px; overflow-wrap: anywhere; }
+.tira h1.largo { font-size: 26px; }
+.dia { padding: 12px 18px 0; font-weight: 700; }
+.qr { background: #fff; color: #0E0E10; width: min(270px, 78%); margin: 14px auto 20px; border-radius: 12px; padding: 16px 16px 8px; text-align: center; font-weight: 700; }
+.qr svg { display: block; width: 100%; }
+.caja { background: #1C1C20; border-radius: 16px; padding: 18px; margin-top: 14px; }
+.caja h2 { font-size: 25px; margin-bottom: 6px; }
+ol { padding-left: 24px; } li { margin-top: 8px; }
+button, input { font: inherit; width: 100%; min-height: 56px; border-radius: 12px; border: 0; margin-top: 14px; }
+button { background: #E2231A; color: #fff; font: 400 22px Anton, Impact, sans-serif; }
+button:disabled { opacity: .5; }
+button.chico { background: none; color: #C9C5B8; font: 500 17px Barlow, sans-serif; text-decoration: underline; min-height: 44px; margin-top: 6px; }
+input { background: #F4F1E4; color: #0E0E10; padding: 0 16px; font-weight: 700; }
+.lista { background: #123B27; color: #CFF5E0; }
+.mal { color: #FF9086; font-weight: 700; margin-top: 10px; }
+:focus-visible { outline: 3px solid #6AA8FF; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main id="todo"></main>
+<script>
+const $ = (i) => document.getElementById(i)
+const x = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const APP = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+const guarda = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} }
+const lee = (k) => { try { return localStorage.getItem(k) || '' } catch { return '' } }
+const bytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+let error = ''
+
+function abrir(texto) {
+  const p = (texto.includes('#') ? texto.split('#').pop() : texto).trim().split('~')
+  if (p.length !== 7) return null
+  try {
+    const [llave, box, publica, puntos, dia, codigo, nombre] = p.map(decodeURIComponent)
+    if (!/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.[\d.]+:\d+$/.test(box)) return null
+    return { llave, box, publica, puntos, dia, codigo, nombre, crudo: p.join('~') }
+  } catch { return null }
+}
+function dibujaQr(puntos) {
+  const b = bytes(puntos), n = b[0]
+  let d = ''
+  for (let i = 0; i < n * n; i++) if (b[1 + (i >> 3)] >> (7 - (i & 7)) & 1) d += `M${i % n} ${Math.floor(i / n)}h1v1h-1z`
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="Tu código QR"><path d="${d}"/></svg>`
+}
+async function buscar() {
+  let t = abrir(location.hash.slice(1)) || abrir(lee('tarjeta'))
+  if (!t) try { const r = await caches.match('tarjeta', { cacheName: 'wodzone-datos' }); t = r && abrir(await r.text()) } catch {}
+  if (t) { guarda('tarjeta', t.crudo); try { (await caches.open('wodzone-datos')).put('tarjeta', new Response(t.crudo)) } catch {} }
+  return t
+}
+async function unida() { try { return !!(await caches.match('unida', { cacheName: 'wodzone-datos' })) } catch { return false } }
+
+const dato = (t) => btoa(JSON.stringify(t)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const suscrito = async () => { const r = await navigator.serviceWorker?.getRegistration(); return r?.pushManager ? r.pushManager.getSubscription() : null }
+
+async function avisos(t) {
+  if (IPHONE && !APP) return `<section class="caja"><h2>Ponla en tu pantalla de inicio</h2><p>Así te avisa cuando llegues al box.</p><ol><li>Toca <b>Compartir</b>. Si no lo ves, está en el botón <b>•••</b>.</li><li>Elige <b>Agregar a inicio</b> y luego <b>Agregar</b>.</li><li>Abre WodZone desde el ícono del toro.</li></ol><button class="chico" data-h="copiar">Copiar mi clave, por si te la pide</button></section>`
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return `<section class="caja"><h2>Este celular no recibe avisos</h2><p>${IPHONE ? 'Necesita iOS 16.4 o más nuevo.' : 'Abre la liga en Chrome.'} Tu tarjeta funciona igual.</p></section>`
+  if (Notification.permission === 'denied') return `<section class="caja"><h2>Los avisos están apagados</h2><p>${IPHONE ? 'Préndelos en Configuración > Notificaciones > WodZone.' : 'Préndelos en los ajustes de este sitio, en tu navegador.'} Tu tarjeta funciona igual.</p></section>`
+  const s = await suscrito()
+  if (!s) return `<section class="caja"><h2>Activa tu aviso</h2><p>Cuando llegues, tu celular se conecta al WiFi del box y te avisa que saques tu tarjeta.</p><button data-h="activar">Activar aviso</button></section>`
+  if (!await unida()) return `<section class="caja"><h2>Falta un paso</h2><p>Conéctate al WiFi del box y toca el botón. Se abre una página del box; te llega un aviso y puedes cerrarla.</p><p style="margin-top:8px;color:#C9C5B8">El box guarda la identificación de tu celular en su WiFi, solo para avisarte.</p><button data-h="unir">Unir con el box</button></section>`
+  return `<section class="caja lista"><h2>Aviso activado</h2><p>Al conectarte al WiFi del box te avisamos.</p></section><button class="chico" data-h="unir">Volver a unir con el box</button>`
+}
+async function pinta() {
+  const t = await buscar()
+  if (!t) {
+    $('todo').innerHTML = `<section class="caja"><h2>Pega tu clave</h2><p>Abre la liga que te dio el box, toca <b>Copiar mi clave</b> y pégala aquí.</p><input id="clave" aria-label="Tu clave" autocomplete="off"><button data-h="pegar">Abrir mi tarjeta</button>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}</section>`
+    return
+  }
+  const pie = await avisos(t)
+  $('todo').innerHTML = `<section class="tarjeta"><div class="cab">WODZONE <span>CROSSFIT</span></div><div class="tira"><img src="toro.png" alt=""><h1 class="${t.nombre.length > 16 ? 'largo' : ''}">${x(t.nombre)}</h1></div>${t.dia ? `<p class="dia">Tu pago es el día ${x(t.dia)} de cada mes</p>` : ''}<div class="qr">${dibujaQr(t.puntos)}${x(t.codigo)}</div></section>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}${pie}`
+}
+const ACCION = {
+  async copiar(b) { await navigator.clipboard.writeText(location.href.split('#')[0] + '#' + (await buscar()).crudo); b.textContent = 'Clave copiada' },
+  async pegar() { const t = abrir($('clave').value); if (!t) throw Error('Esa clave no está completa. Cópiala otra vez.'); guarda('tarjeta', t.crudo); await pinta() },
+  async activar() {
+    const t = abrir(lee('tarjeta')) || abrir(location.hash.slice(1))
+    if (await Notification.requestPermission() !== 'granted') return pinta()
+    const r = await navigator.serviceWorker.ready
+    await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(t.publica) })
+    await pinta()
+  },
+  async unir() {
+    const t = await buscar(), s = await suscrito()
+    if (!s) return pinta()
+    location.href = `http://${t.box}/unir#${encodeURIComponent(t.llave)}~${dato(s.toJSON())}`
+  },
+}
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-h]')
+  if (!b) return
+  b.disabled = true
+  error = ''
+  try { await ACCION[b.dataset.h](b) } catch (e) { error = e.message || 'No se pudo. Intenta otra vez.'; await pinta() }
+  b.disabled = false
+})
+navigator.serviceWorker?.register('sw.js').catch(() => {})
+navigator.serviceWorker?.addEventListener('message', pinta)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('clave')) pinta() })
+addEventListener('hashchange', () => location.reload())
+pinta()
+</script>
+</body>
+</html>
