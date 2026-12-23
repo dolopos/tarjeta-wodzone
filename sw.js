@@ -18,13 +18,18 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data.json() } catch { /* aviso sin texto */ }
+  const tag = d.tipo || 'llegada'
   e.waitUntil(Promise.all([
-    self.registration.showNotification(d.titulo || 'WodZone CrossFit', {
-      body: d.texto || 'Saca tu tarjeta.', icon: 'icono-192.png', badge: 'insignia.png', tag: d.tipo || 'llegada', renotify: true, lang: 'es-MX',
-    }),
+    quitarAnterior(tag).then(() => self.registration.showNotification(d.titulo || 'WodZone CrossFit', {
+      body: d.texto || 'Saca tu tarjeta.', icon: 'icono-192.png', badge: 'insignia.png', tag, renotify: true, lang: 'es-MX',
+    })),
     anotar(),
   ]))
 })
+/** El iPhone no siempre reemplaza el aviso anterior: se quita aqui para que nunca se vean dos. */
+async function quitarAnterior(tag) {
+  try { for (const n of await self.registration.getNotifications({ tag })) n.close() } catch { /* se muestra igual */ }
+}
 /** Si llego un aviso, el celular ya quedo unido con el box. */
 async function anotar() {
   await (await caches.open('wodzone-datos')).put('unida', new Response('1'))
