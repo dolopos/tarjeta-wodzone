@@ -92,18 +92,35 @@ h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; line-height: 1.12
 .datos p { font: 500 5.4em/1.3 Barlow, sans-serif; }
 .datos b { display: block; font: 400 8.2em/1.25 Anton, Impact, sans-serif; }
 .sello { position: absolute; width: 62em; right: -13em; bottom: -6em; }
-.caja { background: #1C1C20; border-radius: 16px; padding: 18px; margin-top: 22px; }
+.caja { background: #1C1C20; border-radius: 16px; padding: 18px; margin-bottom: 18px; }
 .caja h2 { font-size: 25px; margin-bottom: 6px; }
 ol { padding-left: 24px; } li { margin-top: 8px; }
 button, input { font: inherit; width: 100%; min-height: 56px; border-radius: 12px; border: 0; margin-top: 14px; }
 button { background: #E2231A; color: #fff; font: 400 22px Anton, Impact, sans-serif; }
 button:disabled { opacity: .5; }
+.guia { padding-bottom: 64px; }
+.guia h1 { font: 400 31px/1.12 Anton, Impact, sans-serif; text-align: center; overflow-wrap: anywhere; }
+.guia > p { text-align: center; color: #C9C5B8; margin: 6px auto 0; max-width: 320px; }
+.mini { display: block; width: 96px; margin: 0 auto 6px; }
+.guia nav { display: flex; justify-content: center; }
+.guia ol { list-style: none; padding: 0; margin: 14px 0 0; }
+.guia li { display: flex; gap: 14px; align-items: center; min-height: 68px; padding: 6px 0; margin: 0; border-top: 1px solid #ffffff24; }
+.guia li b { font-size: 21px; line-height: 1.2; }
+.guia li p { color: #C9C5B8; font-size: 17px; line-height: 1.25; }
+.tecla { flex: none; width: 54px; height: 54px; border-radius: 14px; background: #3A3A3F; display: grid; place-items: center; overflow: hidden; }
+.tecla img { width: 100%; }
+.tecla svg { width: 32px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tecla svg.mas { fill: #fff; stroke: none; }
+.senal { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 8px); width: 52px; margin-left: -26px; pointer-events: none; animation: senala 1.1s infinite alternate ease-in-out; }
+.senal.esquina { left: auto; right: 20px; margin: 0; }
+.senal svg { display: block; fill: none; stroke: #FF3B2C; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 5px #000); }
+@keyframes senala { from { transform: translateY(-14px); } }
 nav { display: grid; justify-items: center; margin-top: 10px; }
 nav button.chico { width: auto; padding: 0 16px; margin: 0; }
 button.chico { background: none; color: #C9C5B8; font: 500 17px Barlow, sans-serif; text-decoration: underline; min-height: 44px; margin-top: 6px; }
 input { background: #F4F1E4; color: #0E0E10; padding: 0 16px; font-weight: 700; }
 .mal { color: #FF9086; font-weight: 700; margin-top: 10px; }
-@media (prefers-reduced-motion: reduce) { .plastico { transition: none; } .tarjeta * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .plastico { transition: none; } .tarjeta *, .senal { animation: none !important; } }
 :focus-visible { outline: 3px solid #6AA8FF; outline-offset: 2px; }
 </style>
 </head>
@@ -117,7 +134,7 @@ const APP = navigator.standalone === true || matchMedia('(display-mode: standalo
 const guarda = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} }
 const lee = (k) => { try { return localStorage.getItem(k) || '' } catch { return '' } }
 const bytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
-let error = '', volteada = false
+let error = '', volteada = false, guia = IPHONE && !APP
 // El vapor que saca al bufar
 const VAPOR = '<i class="vapor" style="left:45.4%;--t:0s;--x:-24em;--y:9em;--s:1.7"></i><i class="vapor" style="left:45.4%;--t:0.07s;--x:-19em;--y:15em;--s:2.1"></i><i class="vapor" style="left:45.4%;--t:0.15s;--x:-27em;--y:14em;--s:2.3"></i><i class="vapor" style="left:45.4%;--t:0.24s;--x:-15em;--y:18em;--s:2"></i><i class="vapor" style="left:45.4%;--t:0.33s;--x:-22em;--y:21em;--s:2.5"></i><i class="vapor" style="left:45.4%;--t:0.42s;--x:-28em;--y:19em;--s:2"></i><i class="vapor" style="left:54.6%;--t:0s;--x:24em;--y:9em;--s:1.7"></i><i class="vapor" style="left:54.6%;--t:0.07s;--x:19em;--y:15em;--s:2.1"></i><i class="vapor" style="left:54.6%;--t:0.15s;--x:27em;--y:14em;--s:2.3"></i><i class="vapor" style="left:54.6%;--t:0.24s;--x:15em;--y:18em;--s:2"></i><i class="vapor" style="left:54.6%;--t:0.33s;--x:22em;--y:21em;--s:2.5"></i><i class="vapor" style="left:54.6%;--t:0.42s;--x:28em;--y:19em;--s:2"></i>'
 // El zarpazo rojo de la marca
@@ -150,13 +167,29 @@ const dato = (t) => btoa(JSON.stringify(t)).replace(/\+/g, '-').replace(/\//g, '
 const suscrito = async () => { const r = await navigator.serviceWorker?.getRegistration(); return r?.pushManager ? r.pushManager.getSubscription() : null }
 
 async function avisos(t) {
-  if (IPHONE && !APP) return `<section class="caja"><h2>Ponla en tu pantalla de inicio</h2><p>Así te avisa cuando llegues al box.</p><ol><li>Toca <b>Compartir</b>. Si no lo ves, está en el botón <b>•••</b>.</li><li>Elige <b>Agregar a inicio</b> y luego <b>Agregar</b>.</li><li>Abre WodZone desde el ícono del toro.</li></ol><button class="chico" data-h="copiar">Copiar mi clave, por si te la pide</button></section>`
+  if (IPHONE && !APP) return `<section class="caja"><h2>Que te avise al llegar</h2><p>Guárdala en tu inicio una sola vez.</p><button data-h="guiar">Activar mi aviso</button></section>`
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return `<section class="caja"><h2>Este celular no recibe avisos</h2><p>${IPHONE ? 'Necesita iOS 16.4 o más nuevo.' : 'Abre la liga en Chrome.'} Tu tarjeta funciona igual.</p></section>`
   if (Notification.permission === 'denied') return `<section class="caja"><h2>Los avisos están apagados</h2><p>${IPHONE ? 'Préndelos en Configuración > Notificaciones > WodZone.' : 'Préndelos en los ajustes de este sitio, en tu navegador.'} Tu tarjeta funciona igual.</p></section>`
   const s = await suscrito()
-  if (!s) return `<section class="caja"><h2>Activa tu aviso</h2><p>Cuando llegues, tu celular se conecta al WiFi del box y te avisa que saques tu tarjeta.</p><button data-h="activar">Activar aviso</button></section>`
-  if (!await unida()) return `<section class="caja"><h2>Falta un paso</h2><p>Conéctate al WiFi del box y toca el botón. Se abre una página del box; te llega un aviso y puedes cerrarla.</p><p style="margin-top:8px;color:#C9C5B8">El box guarda la identificación de tu celular en su WiFi, solo para avisarte.</p><button data-h="unir">Unir con el box</button></section>`
+  if (!s) return `<section class="caja"><h2>Activa tu aviso</h2><p>Cuando llegues, tu celular se conecta al WiFi del box y te avisa que saques tu tarjeta.</p><p style="margin-top:8px;color:#C9C5B8">Conéctate antes al WiFi del box. El box guarda la identificación de tu celular en su WiFi, solo para avisarte.</p><button data-h="activar">Activar mi aviso</button></section>`
+  if (!await unida()) return `<section class="caja"><h2>Falta un paso</h2><p>Conéctate al WiFi del box y toca el botón. Cuando te llegue el aviso de prueba, cierra la página que se abrió.</p><button data-h="unir">Unir con el box</button></section>`
   return ''
+}
+// Los mismos dibujos que usa el iPhone, para que el atleta solo los busque
+const DIBUJO = {
+  mas: '<circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/>',
+  compartir: '<path d="M12 15V3M8 6.5 12 2.7l4 3.8M8.5 9.5H6v11.8h12V9.5h-2.5"/>',
+  agregar: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/>',
+}
+const dibujo = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="${k}">${DIBUJO[k]}</svg>`
+/** Apple no deja que una pagina se agregue sola: se le ensena al atleta donde tocar. */
+function pasos(t) {
+  const safari = !/CriOS|FxiOS|EdgiOS|GSA|Instagram|FBAN|FBAV/.test(navigator.userAgent)
+  const nuevo = safari && +(navigator.userAgent.match(/Version\/(\d+)/)?.[1] || 0) >= 26
+  const fila = (k, texto, nota) => `<li><span class="tecla">${k === 'toro' ? '<img src="icono-180.png" alt="">' : dibujo(k)}</span><div><b>${texto}</b>${nota ? `<p>${nota}</p>` : ''}</div></li>`
+  return `<section class="guia"><img class="mini" src="toro.png" alt="WodZone CrossFit"><h1>Guarda tu tarjeta</h1><p>Una sola vez, y te avisa cuando llegues al box.</p>
+<ol>${nuevo ? fila('mas', 'Toca los tres puntos', 'Están abajo, a la derecha.') : ''}${fila('compartir', 'Toca Compartir', safari ? (nuevo ? '' : 'Está abajo, en medio.') : 'Si no lo ves, abre esta liga en Safari.')}${fila('agregar', 'Toca Agregar a Inicio', 'Baja en la lista. Si no está, toca Ver más.')}${fila('toro', 'Toca Agregar y abre el toro', 'Ahí tocas Activar mi aviso.')}</ol>
+<nav><button class="chico" data-h="tarjeta">Solo ver mi tarjeta</button><button class="chico" data-h="copiar">Copiar mi clave</button></nav></section>${safari ? `<div class="senal ${nuevo ? 'esquina' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13.5 12 20.5l7-7"/></svg></div>` : ''}`
 }
 async function pinta() {
   const t = await buscar()
@@ -164,15 +197,16 @@ async function pinta() {
     $('todo').innerHTML = `<section class="caja"><h2>Pega tu clave</h2><p>Abre la liga que te dio el box, toca <b>Copiar mi clave</b> y pégala aquí.</p><input id="clave" aria-label="Tu clave" autocomplete="off"><button data-h="pegar">Abrir mi tarjeta</button>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}</section>`
     return
   }
+  if (guia) { $('todo').innerHTML = pasos(t); return }
   const pie = await avisos(t), lista = !pie
-  $('todo').innerHTML = `<section class="tarjeta ${volteada ? 'volteada' : ''}"><div class="plastico">
+  $('todo').innerHTML = `${pie}<section class="tarjeta ${volteada ? 'volteada' : ''}"><div class="plastico">
 <div class="cara frente">${GARRAS}<div class="toro" role="img" aria-label="WodZone CrossFit"><img class="aro" src="t-aro.webp" alt=""><img class="arriba" src="t-arriba.webp" alt=""><img class="abajo" src="t-abajo.webp" alt=""><div class="cuerpo"><img src="t-cuerpo.webp" alt=""><img class="ojos" src="t-ojos.webp" alt=""><i class="brasa" style="left:39.6%"></i><i class="brasa" style="left:60.4%"></i></div>${VAPOR}</div><div class="brillo"></div><div class="brillo pasa"></div><div class="ranura"></div>
 <h1 class="nombre ${t.nombre.length > 18 ? 'muylargo' : t.nombre.length > 11 ? 'largo' : ''}">${x(t.nombre)}</h1>${t.dia ? `<p class="pago"><span>Pago</span><b>Día ${x(t.dia)}</b></p>` : ''}
 <div class="blanco"><div class="qr">${dibujaQr(t.puntos)}</div><p class="codigo">${x(t.codigo)}</p></div></div>
 <div class="cara reverso"><img class="sello" src="toro.png" alt=""><div class="brillo"></div><div class="ranura"></div><div class="datos"><h2>${x(t.nombre)}</h2>
 ${t.dia ? `<div><p>Tu pago</p><b>Día ${x(t.dia)} de cada mes</b></div>` : ''}
 <div class="${lista ? 'lista' : ''}"><p>Tu aviso al llegar</p><b>${lista ? 'Activado' : 'Sin activar'}</b></div></div></div>
-</div></section>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}${pie}<nav><button class="chico" data-h="voltear"></button>${lista ? '<button class="chico" data-h="unir">Volver a unir con el box</button>' : ''}</nav>`
+</div></section>${error ? `<p class="mal" role="alert">${x(error)}</p>` : ''}<nav><button class="chico" data-h="voltear"></button>${lista ? '<button class="chico" data-h="unir">Volver a unir con el box</button>' : ''}</nav>`
   cara()
 }
 /** Solo se puede leer y tocar el lado que esta a la vista. */
@@ -195,8 +229,11 @@ const ACCION = {
     if (await Notification.requestPermission() !== 'granted') return pinta()
     const r = await navigator.serviceWorker.ready
     await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(t.publica) })
-    await pinta()
+    await ACCION.unir()                       // de una vez queda unido con el box
+    pinta()
   },
+  guiar() { guia = true; pinta(); scrollTo(0, 0) },
+  tarjeta() { guia = false; pinta(); scrollTo(0, 0) },
   async unir() {
     const t = await buscar(), s = await suscrito()
     if (!s) return pinta()
